@@ -51,7 +51,7 @@ footer{padding:6px 14px;border-top:1px solid var(--line);color:var(--mut);font-s
 <div class="sub">Klik på kortet, eller søg en adresse, for at se hvilken vej og i hvilken vinkel satellitterne står.</div>
 <div class="search"><input id="q" placeholder="Adresse eller koordinat" autocomplete="off"><button class="p" id="go">Find</button><button id="loc" title="Min position">⌖</button></div>
 </header>
-<div class="tabs"><button id="tb1" class="on">Placering</button><button id="tb3">Montering</button><button id="tb2">Satellitter nu</button></div>
+<div class="tabs"><button id="tb1" class="on">Type og sted</button><button id="tb3">Montering</button><button id="tb2">Satellitter nu</button></div>
 <div id="out"><div id="nopick" class="box warn">Vælg et sted: tillad positionen, tryk på kortet eller søg en adresse.</div><div id="place"></div><div id="inst" style="display:none"></div><div id="live" style="display:none"></div></div>
 <div id="stp" style="display:flex;gap:8px;align-items:center;padding:6px 14px;border-top:1px solid var(--line)"><button id="sp" style="flex:1">◀</button><span id="sl" style="flex:2;text-align:center;font-size:13px;color:var(--mut)"></span><button id="sn" class="p" style="flex:1">▶</button></div>
 <footer id="foot">Henter banedata…</footer>
@@ -306,7 +306,7 @@ function aidRender(){
 function nudge(dz,da){const z=document.getElementById("taz"),t=document.getElementById("tilt");if(dz)z.value=String((((+z.value+dz)%360)+360)%360);if(da){t.value=String(Math.max(30,Math.min(90,(+t.value||90)+5*da)))}showPlace()}
 function applyRec(a,z){document.getElementById("tilt").value=String(a);document.getElementById("taz").value=String(z);showPlace()}
 function tab(k){CURT=k;if(window.stepUI)stepUI();const m={place:1,inst:3,live:2};for(const id in m)document.getElementById(id).style.display=m[id]===k?"block":"none";const b={tb1:1,tb3:3,tb2:2};for(const id in b)document.getElementById(id).className=b[id]===k?"on":""}
-const ORD=[1,3,2],NM=LANG==="da"?{1:"Placering",3:"Montering",2:"Satellitter nu"}:{1:"Placement",3:"Mounting",2:"Satellites now"};let CURT=1;
+const ORD=[1,3,2],NM=LANG==="da"?{1:"Type og sted",3:"Montering",2:"Satellitter nu"}:{1:"Type & location",3:"Mounting",2:"Satellites now"};let CURT=1;
 function stepTab(d){const i=ORD.indexOf(CURT)+d;if(i>=0&&i<ORD.length)tab(ORD[i])}
 function stepUI(){const i=ORD.indexOf(CURT);document.getElementById("sl").textContent=(i+1)+"/"+ORD.length+" · "+NM[CURT];document.getElementById("sp").disabled=i===0;document.getElementById("sn").disabled=i===ORD.length-1}
 document.getElementById("sp").onclick=()=>stepTab(-1);document.getElementById("sn").onclick=()=>stepTab(1);
