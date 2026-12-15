@@ -55,11 +55,12 @@ footer{padding:6px 14px;border-top:1px solid var(--line);color:var(--mut);font-s
 <div id="out"><div id="nopick" class="box warn">Vælg et sted: tillad positionen, tryk på kortet eller søg en adresse.</div><div id="place"></div><div id="inst" style="display:none"></div><div id="live" style="display:none"></div></div>
 <div id="stp" style="display:flex;gap:8px;align-items:center;padding:6px 14px;border-top:1px solid var(--line)"><button id="sp" style="flex:1">◀</button><span id="sl" style="flex:2;text-align:center;font-size:13px;color:var(--mut)"></span><button id="sn" class="p" style="flex:1">▶</button></div>
 <footer id="foot">Henter banedata…</footer>
-<div style="padding:0 14px 6px;font-size:10px;color:var(--mut);opacity:.7">© 2026 MiraiTech Denmark. All rights reserved.</div>
+<div style="padding:0 14px 6px;font-size:10px;color:var(--mut);opacity:.7">© 2026 MiraiTech Denmark. All rights reserved. Adresser: Klimadatastyrelsen (CC BY 4.0).</div>
 </aside>
 <main id="map"></main>
 </div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="adr.js"></script>
 <script src="lib/satellite.min.js"></script>
 <script src="lib/i18n.js"></script>
 <script src="lib/geomagnetism.js"></script>
@@ -322,10 +323,9 @@ async function find(){
   const m=v.match(/^\s*(-?\d+[.,]\d+)\s*[,; ]\s*(-?\d+[.,]\d+)\s*$/);
   if(m){const a=parseFloat(m[1].replace(",",".")),b=parseFloat(m[2].replace(",","."));pick(a,b,"");map.setView([a,b],8);return}
   try{
-    const r=await fetch("https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&accept-language="+LANG+"&q="+encodeURIComponent(v));
-    const j=await r.json();
-    if(!j.length){alert("Adressen blev ikke fundet. Klik på kortet i stedet.");return}
-    const a=parseFloat(j[0].lat),b=parseFloat(j[0].lon);pick(a,b,j[0].display_name.split(",").slice(0,3).join(","));map.setView([a,b],8);
+    const r=await adrFind(v);
+    if(!r){alert("Adressen blev ikke fundet. Skriv vej og husnummer (fx Rentemestervej 8, 2400) eller klik på kortet.");return}
+    pick(r.lat,r.lon,r.label);map.setView([r.lat,r.lon],8);
   }catch(e){alert("Adressesøgningen er ikke tilgængelig lige nu. Klik på kortet i stedet.")}
 }
 document.getElementById("go").onclick=find;
