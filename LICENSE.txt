@@ -1,0 +1,9 @@
+Copyright (c) 2026 Ganganath. All rights reserved.
+
+This website's own code, design and text are proprietary. No licence is granted
+to copy, modify, redistribute, host elsewhere or reuse them, in whole or in part,
+without written permission from the copyright holder.
+
+Third-party components keep their own licences: satellite.js (MIT, lib/satellite.LICENSE.txt),
+geomagnetism.js (Apache-2.0, lib/geomagnetism.LICENSE.txt), Leaflet, OpenStreetMap data,
+and CelesTrak orbit data. Those licences apply to those components only.
