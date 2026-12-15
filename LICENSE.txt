@@ -1,4 +1,4 @@
-Copyright (c) 2026 Ganganath. All rights reserved.
+Copyright (c) 2026 MiraiTech Denmark. All rights reserved.
 
 This website's own code, design and text are proprietary. No licence is granted
 to copy, modify, redistribute, host elsewhere or reuse them, in whole or in part,
