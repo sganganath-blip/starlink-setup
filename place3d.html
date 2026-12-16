@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>3D view – dish and buildings</title>
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4/dist/maplibre-gl.css">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0b1220;color:#e5e7eb;font:14px system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+.w{max-width:1000px;margin:0 auto;padding:12px}
+h1{font-size:18px;margin:4px 0 2px}
+.s{color:#9fb0cc;font-size:12px}
+.ctl{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;background:#111a2e;border:1px solid #243049;border-radius:10px;padding:10px;margin-top:10px}
+label{display:block;color:#9fb0cc;font-size:12px;margin-bottom:3px}
+input,select{width:100%;background:#0b1220;color:#e5e7eb;border:1px solid #243049;border-radius:6px;padding:6px;font-size:14px}
+button{background:#0e182b;color:#e5e7eb;border:1px solid #2b3d5e;border-radius:8px;padding:7px 10px;cursor:pointer;font-size:13px}
+.box{background:#111a2e;border:1px solid #243049;border-radius:10px;padding:10px;margin-top:10px}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:10px}
+.g{color:#4ade80}.y{color:#facc15}.r{color:#f87171}
+.big{font-size:22px;font-weight:700}
+table{width:100%;border-collapse:collapse;font-size:12px}
+td,th{border-bottom:1px solid #243049;padding:4px 5px;text-align:left}
+#v3{position:relative;width:100%;height:440px;margin-top:10px;border:1px solid #243049;border-radius:10px;overflow:hidden;touch-action:none}
+#vm{width:100%;height:300px;margin-top:10px;border:1px solid #243049;border-radius:10px;overflow:hidden}
+.cb{position:absolute;right:8px;top:8px;display:flex;gap:6px;z-index:2}
+</style></head><body>
+<script src="lib/nav.js"></script>
+<div class="w">
+<h1 id="h1"></h1>
+<div class="s" id="intro"></div>
+<div class="ctl">
+ <div><label id="l-gps"></label><button id="gps"></button></div>
+ <div><label id="l-az"></label><input id="az" type="number" min="0" max="359" value="0"></div>
+ <div><label id="l-ang"></label><input id="ang" type="number" min="30" max="90" value="90"></div>
+ <div><label id="l-fov"></label><input id="fov" type="number" min="60" max="140" value="110"></div>
+ <div><label id="l-h"></label><input id="h" type="number" min="0" max="40" step="0.5" value="2"></div>
+ <div id="roofw" style="display:none"><label id="l-roof"></label><select id="roof"><option value="1"></option><option value="0"></option></select></div>
+</div>
+<div id="vm"></div>
+<div id="st" class="s" style="margin-top:6px"></div>
+<div id="res"></div>
+<div id="v3"><div class="cb"><button data-c="side"></button><button data-c="top"></button><button data-c="me"></button></div></div>
+<div id="n3" class="s" style="margin-top:6px"></div>
+<div id="notes" class="s" style="margin-top:10px;line-height:1.5"></div>
+</div>
+<script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script>
+<script src="https://unpkg.com/maplibre-gl@4/dist/maplibre-gl.js"></script>
+<script>
+(function(){
+const DA=window.NAVLANG==="da",T=(e,d)=>DA?d:e,$=i=>document.getElementById(i);
+const RAD=Math.PI/180,DEG=180/Math.PI,R=6371000,MINEL=25,RADIUS=150;
+const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const DKB={a:54.5,b:57.9,c:8.0,d:15.3};
+const inDK=(la,lo)=>la>=DKB.a&&la<=DKB.b&&lo>=DKB.c&&lo<=DKB.d;
+document.title=T("3D view – dish and buildings","3D-visning – skål og bygninger");
+$("h1").textContent=T("3D view: your dish and the buildings around it","3D-visning: din skål og bygningerne omkring den");
+$("intro").textContent=T("Works anywhere in the world. Tap the map where the dish will be. You see the nearby buildings in 3D, the direction the dish points, and which buildings rise into its view of the sky.","Virker overalt i verden. Tryk på kortet, hvor skålen skal sidde. Du ser bygningerne i nærheden i 3D, retningen skålen peger, og hvilke bygninger der rager ind i dens udsyn til himlen.");
+$("l-gps").textContent=T("Place","Sted");$("gps").textContent=T("Use my location","Brug min placering");
+$("l-az").textContent=T("Facing (° from north)","Vender mod (° fra nord)");
+$("l-ang").textContent=T("Dish angle above horizon (90 = flat)","Skålens vinkel over horisonten (90 = flad)");
+$("l-fov").textContent=T("Field of view (°)","Synsfelt (°)");
+$("l-h").textContent=T("Dish height above ground (m)","Skålens højde over jorden (m)");
+$("l-roof").textContent=T("Dish on the roof of the building here?","Skål på taget af bygningen her?");
+$("roof").options[0].textContent=T("Yes, on the roof","Ja, på taget");$("roof").options[1].textContent=T("No, on the ground","Nej, på jorden");
+document.querySelector('[data-c=side]').textContent=T("Side","Side");document.querySelector('[data-c=top]').textContent=T("Top","Oppefra");document.querySelector('[data-c=me]').textContent=T("From dish","Fra skålen");
+$("notes").innerHTML=T("Buildings: OpenStreetMap via OpenFreeMap, only where a height is recorded; otherwise a default of 5 m is used and shown as uncertain. Trees are not included. Terrain is flat unless you are in Denmark, where the Danish Elevation Model (DHM, Danish Agency for Climate Data, CC BY 4.0) adds the ground slope. A building counts as blocking if it rises above 25° elevation inside the dish field of view. \"% of view blocked\" is an approximation, not a Starlink figure. Always check with the Starlink app or the Sky sweep page on site.","Bygninger: OpenStreetMap via OpenFreeMap, kun hvor højden er registreret; ellers bruges 5 m som standard og vises som usikker. Træer er ikke med. Terrænet er fladt, medmindre du er i Danmark, hvor Danmarks Højdemodel (DHM, Klimadatastyrelsen, CC BY 4.0) tilføjer terrænhældningen. En bygning tæller som blokerende, hvis den rager over 25° elevation inde i skålens synsfelt. \"% af udsyn blokeret\" er en tilnærmelse, ikke et Starlink-tal. Tjek altid med Starlink-appen eller Himmel-sweep på stedet.");
+
+const P=new URLSearchParams(location.search);
+const num=(k,d)=>{const v=parseFloat(P.get(k));return isFinite(v)?v:d};
+$("az").value=Math.round(num("az",0));$("ang").value=Math.round(num("ang",90));$("fov").value=Math.round(num("fov",110));$("h").value=num("h",2);
+
+let m=null,mk=null,here=null,BL=null,own=null,TER=null,tok=0;
+const kxOf=la=>R*RAD*Math.cos(la*RAD),ky=R*RAD;
+const inPoly=(x,y,ring)=>{let c=false;for(let i=0,j=ring.length-1;i<ring.length;j=i++){const a=ring[i],b=ring[j];if((a[1]>y)!==(b[1]>y)&&x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0])c=!c}return c};
+function msg(t){$("st").textContent=t}
+
+function loadB(){
+ if(m.getZoom()<15)return[];
+ const f=m.querySourceFeatures("openmaptiles",{sourceLayer:"building"}),seen=new Set(),out=[];
+ f.forEach(ft=>{const hh=ft.properties.render_height;const h=hh>0?hh:5;const g=ft.geometry;
+  const ps=g.type==="Polygon"?[g.coordinates]:g.type==="MultiPolygon"?g.coordinates:[];
+  ps.forEach(p=>{const ring=p[0];if(!ring||ring.length<3)return;
+   const key=ring[0][0].toFixed(6)+","+ring[0][1].toFixed(6)+","+ring.length+","+h;if(seen.has(key))return;seen.add(key);
+   out.push({ring,h,known:hh>0})})});
+ return out;
+}
+
+function geo(){
+ const la=here.lat,lo=here.lon,kx=kxOf(la);
+ const X=q=>(q[0]-lo)*kx,Y=q=>(q[1]-la)*ky;
+ return{X,Y,kx};
+}
+function inputs(){
+ return{az:((+$("az").value||0)%360+360)%360,ang:Math.max(30,Math.min(90,+$("ang").value||90)),fov:Math.max(60,Math.min(140,+$("fov").value||110)),h:Math.max(0,+$("h").value||0),roof:own&&$("roof").value==="1"};
+}
+const sep=(a1,e1,a2,e2)=>Math.acos(Math.max(-1,Math.min(1,Math.sin(e1*RAD)*Math.sin(e2*RAD)+Math.cos(e1*RAD)*Math.cos(e2*RAD)*Math.cos((a1-a2)*RAD))))*DEG;
+
+function analyze(){
+ const I=inputs(),{X,Y}=geo(),half=I.fov/2;
+ const dishZ=I.roof?own.h+1.5:I.h;
+ const ob=new Array(72).fill(0);
+ const inBeam=(az,el)=>el>=MINEL&&sep(az,el,I.az,I.ang)<=half;
+ const list=[];
+ (BL||[]).forEach(b=>{
+  if(b===own&&I.roof)return;
+  const r=b.ring;let near=1e9;
+  const pts=[];
+  for(let i=0;i<r.length-1;i++){
+   const ax=X(r[i]),ay=Y(r[i]),bx=X(r[i+1]),by=Y(r[i+1]),L=Math.hypot(bx-ax,by-ay),n=Math.max(1,Math.ceil(L/3));
+   for(let k=0;k<n;k++){const u=k/n;pts.push([ax+(bx-ax)*u,ay+(by-ay)*u])}
+  }
+  let mx=-90,mxAz=0,blocks=false;
+  pts.forEach(p=>{const d=Math.max(1.5,Math.hypot(p[0],p[1]));if(d>RADIUS)return;near=Math.min(near,d);
+   const az=(Math.atan2(p[0],p[1])*DEG+360)%360,el=Math.atan2(b.h-dishZ,d)*DEG;
+   if(el<=0)return;
+   const bi=Math.floor(az/5)%72;if(el>ob[bi])ob[bi]=el;
+   if(el>mx){mx=el;mxAz=az}
+   if(el>=MINEL){for(let e=MINEL;e<=el;e+=5){if(inBeam(az,e)){blocks=true;break}}if(!blocks&&inBeam(az,el))blocks=true}
+  });
+  if(near<1e9)list.push({b,near,el:mx,az:mxAz,blocks,above:mx>=MINEL});
+ });
+ if(TER)for(let i=0;i<72;i++){const t=TER[i];if(t>ob[i])ob[i]=t}
+ let tot=0,bl=0;
+ for(let a=0;a<360;a+=5)for(let e=MINEL+1.25;e<90;e+=2.5){if(sep(a+2.5,e,I.az,I.ang)>half)continue;const w=Math.cos(e*RAD);tot+=w;if(ob[Math.floor(a/5)]>e)bl+=w}
+ const pct=tot?Math.round(100*bl/tot):0;
+ return{I,ob,list,pct,dishZ,half};
+}
+
+function polar(A){
+ const {I,ob,half}=A,C=150,Rr=130,rr=e=>(90-e)/90*Rr,pt=(az,e)=>[C+rr(e)*Math.sin(az*RAD),C-rr(e)*Math.cos(az*RAD)];
+ let s='<svg viewBox="0 0 300 300" width="100%" style="max-width:380px;display:block;margin:auto;background:#0a1424;border-radius:10px">';
+ [30,60].forEach(e=>{s+='<circle cx="'+C+'" cy="'+C+'" r="'+rr(e)+'" fill="none" stroke="#1c2a47"/>'});
+ s+='<circle cx="'+C+'" cy="'+C+'" r="'+Rr+'" fill="none" stroke="#2b3d5e"/><circle cx="'+C+'" cy="'+C+'" r="'+rr(MINEL)+'" fill="none" stroke="#38bdf8" stroke-dasharray="4 3"/>';
+ const edge=[];for(let a=0;a<360;a+=3){let lo=MINEL,hi=90,found=-1;for(let e=MINEL;e<=90;e+=1){if(sep(a,e,I.az,I.ang)<=half){found=e;break}}if(found>=0)edge.push(pt(a,found))}
+ if(edge.length)s+='<polygon points="'+edge.map(p=>p.join(",")).join(" ")+'" fill="rgba(56,189,248,.13)" stroke="#38bdf8" stroke-width="1"/>';
+ let sky="";for(let i=0;i<72;i++){const a0=i*5,a1=a0+5,e=ob[i];if(e<=0)continue;const p0=pt(a0,e),p1=pt(a1,e),q0=pt(a0,0),q1=pt(a1,0);sky+='<path d="M'+q0.join(",")+'L'+p0.join(",")+'L'+p1.join(",")+'L'+q1.join(",")+'Z" fill="'+(e>=MINEL?"rgba(248,113,113,.65)":"rgba(250,204,21,.45)")+'"/>'}
+ s+=sky;
+ const ax=pt(I.az,I.ang);s+='<circle cx="'+ax[0]+'" cy="'+ax[1]+'" r="4" fill="#4ade80"/>';
+ [["N",0],["E",90],["S",180],["W",270]].forEach(([t,a])=>{const p=pt(a,-8);s+='<text x="'+p[0]+'" y="'+(p[1]+4)+'" fill="#9fb0cc" font-size="12" text-anchor="middle">'+t+'</text>'});
+ return s+'</svg>';
+}
+
+let S3=null;
+function init3(){
+ if(S3)return S3;
+ const el=$("v3");
+ if(!window.THREE){el.insertAdjacentHTML("beforeend",'<div class="s" style="padding:20px">'+T("3D could not be loaded (three.js is not available).","3D kunne ikke indlæses (three.js er ikke tilgængelig).")+'</div>');return null}
+ const sc=new THREE.Scene();sc.background=new THREE.Color(0x0e1830);
+ const cam=new THREE.PerspectiveCamera(45,2,1,3000),rd=new THREE.WebGLRenderer({antialias:true});
+ rd.setPixelRatio(Math.min(2,devicePixelRatio));el.insertBefore(rd.domElement,el.firstChild);
+ sc.add(new THREE.AmbientLight(0xffffff,.8));const dl=new THREE.DirectionalLight(0xffffff,.7);dl.position.set(200,500,300);sc.add(dl);
+ const grp=new THREE.Group();sc.add(grp);
+ S3={sc,cam,rd,grp,az:.6,el:.5,dist:320,cy:10,w:0,eye:null,dishY:2,axis:new THREE.Vector3(0,1,0)};
+ const pts=new Map();
+ el.addEventListener("pointerdown",e=>{if(e.target.tagName==="BUTTON")return;el.setPointerCapture(e.pointerId);pts.set(e.pointerId,e)});
+ el.addEventListener("pointermove",e=>{if(!pts.has(e.pointerId))return;
+  if(pts.size===1){const o=pts.get(e.pointerId);S3.az-=(e.clientX-o.clientX)*.008;S3.el=Math.max(.05,Math.min(1.5,S3.el+(e.clientY-o.clientY)*.006));pts.set(e.pointerId,e)}
+  else{const a=[...pts.values()],o=Math.hypot(a[0].clientX-a[1].clientX,a[0].clientY-a[1].clientY);pts.set(e.pointerId,e);const b=[...pts.values()],n=Math.hypot(b[0].clientX-b[1].clientX,b[0].clientY-b[1].clientY);if(n>0)S3.dist=Math.max(40,Math.min(900,S3.dist*o/n))}});
+ const up=e=>pts.delete(e.pointerId);el.addEventListener("pointerup",up);el.addEventListener("pointercancel",up);
+ el.addEventListener("wheel",e=>{e.preventDefault();S3.dist=Math.max(40,Math.min(900,S3.dist*(1+e.deltaY*.001)))},{passive:false});
+ el.querySelectorAll("button[data-c]").forEach(b=>b.onclick=()=>{const k=b.dataset.c;S3.eye=null;if(k==="side"){S3.az=.6;S3.el=.25;S3.dist=320}else if(k==="top"){S3.az=0;S3.el=1.5;S3.dist=360}else{S3.eye=true}});
+ (function loop(){requestAnimationFrame(loop);const w=el.clientWidth;if(!w)return;
+  if(w!==S3.w){S3.w=w;rd.setSize(w,440);cam.aspect=w/440;cam.updateProjectionMatrix()}
+  const d=S3.dist,a=S3.az,e=S3.el;
+  if(S3.eye){cam.position.set(0,S3.dishY+.5,0);const t=S3.axis;cam.lookAt(t.x*50,S3.dishY+.5+t.y*50,t.z*50)}
+  else{cam.position.set(Math.sin(a)*Math.cos(e)*d,Math.sin(e)*d+S3.cy,Math.cos(a)*Math.cos(e)*d);cam.lookAt(0,S3.cy,0)}
+  rd.render(sc,cam)})();
+ return S3;
+}
+function lab(t,col){const c=document.createElement("canvas");c.width=160;c.height=48;const g=c.getContext("2d");g.fillStyle="rgba(14,24,48,.85)";g.fillRect(0,0,160,48);g.fillStyle=col;g.font="bold 26px system-ui";g.textAlign="center";g.fillText(t,80,34);const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),depthTest:false}));sp.scale.set(40,12,1);return sp}
+function draw3(A){
+ const s=init3();if(!s)return;
+ const {I,list,dishZ}=A,{X,Y}=geo(),g=s.grp;while(g.children.length)g.remove(g.children[0]);
+ const gp=new THREE.Mesh(new THREE.PlaneGeometry(RADIUS*3,RADIUS*3),new THREE.MeshLambertMaterial({color:0x14213a}));gp.rotation.x=-Math.PI/2;gp.position.y=-.1;g.add(gp);
+ g.add(new THREE.GridHelper(RADIUS*3,30,0x24344f,0x1a2a45));
+ const rg=new THREE.Mesh(new THREE.RingGeometry(RADIUS-.6,RADIUS,96),new THREE.MeshBasicMaterial({color:0x334155,side:THREE.DoubleSide}));rg.rotation.x=-Math.PI/2;g.add(rg);
+ const nl=lab("N","#f8fafc");nl.position.set(0,12,-RADIUS*1.08);g.add(nl);
+ const shown=new Set();
+ const addB=(b,col,op)=>{const sh=new THREE.Shape(b.ring.map(q=>new THREE.Vector2(X(q),Y(q))));const me=new THREE.Mesh(new THREE.ExtrudeGeometry(sh,{depth:b.h,bevelEnabled:false}),new THREE.MeshLambertMaterial({color:col,transparent:true,opacity:op}));me.rotation.x=-Math.PI/2;g.add(me);return me};
+ (BL||[]).forEach(b=>{
+  if(b===own&&I.roof){addB(b,0x38bdf8,.6);return}
+  const e=list.find(x=>x.b===b);if(!e)return;
+  if(b.known===false&&false)return;
+  addB(b,e.blocks?0xdc2626:e.above?0xf59e0b:0x64748b,.88);shown.add(b);
+ });
+ const ay=dishZ;s.dishY=ay;
+ if(ay>0){const p=new THREE.Mesh(new THREE.CylinderGeometry(.5,.5,ay,8),new THREE.MeshLambertMaterial({color:0x94a3b8}));p.position.y=ay/2;g.add(p)}
+ const n=new THREE.Vector3(Math.cos(I.ang*RAD)*Math.sin(I.az*RAD),Math.sin(I.ang*RAD),-Math.cos(I.ang*RAD)*Math.cos(I.az*RAD)).normalize();s.axis=n;
+ const dish=new THREE.Mesh(new THREE.CylinderGeometry(1.6,1.6,.4,24),new THREE.MeshLambertMaterial({color:0x4ade80}));
+ dish.position.set(0,ay,0);dish.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),n);g.add(dish);
+ const arr=new THREE.ArrowHelper(n,new THREE.Vector3(0,ay,0),22,0x4ade80,5,3);g.add(arr);
+ const L=70,half=I.fov/2,cone=new THREE.ConeGeometry(L*Math.tan(half*RAD),L,48,1,true);cone.translate(0,-L/2,0);
+ const cm=new THREE.Mesh(cone,new THREE.MeshBasicMaterial({color:0x38bdf8,transparent:true,opacity:.12,side:THREE.DoubleSide,depthWrite:false}));
+ cm.position.set(0,ay,0);cm.quaternion.setFromUnitVectors(new THREE.Vector3(0,-1,0),n);g.add(cm);
+ const rr=60,pr=[];for(let i=0;i<=72;i++){const a=i*5*RAD;pr.push(new THREE.Vector3(Math.sin(a)*rr,ay+rr*Math.tan(MINEL*RAD),-Math.cos(a)*rr))}
+ g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pr),new THREE.LineBasicMaterial({color:0x38bdf8})));
+ const dlb=lab(T("Dish","Skål"),"#4ade80");dlb.position.set(0,ay+10,0);g.add(dlb);
+ s.cy=Math.max(10,ay/2+8);
+ $("n3").textContent=T("Red = building rises above 25° inside the dish view. Orange = above 25° but outside the view. Grey = low. Blue = your own building (dish on roof). The blue ring marks the 25° line the dish needs clear.","Rød = bygning rager over 25° inde i skålens udsyn. Orange = over 25° men uden for udsynet. Grå = lav. Blå = din egen bygning (skål på taget). Den blå ring er 25°-linjen, som skålen skal have fri.");
+}
+
+function table(A){
+ const L=A.list.filter(x=>x.above).sort((a,b)=>b.el-a.el).slice(0,8);
+ if(!L.length)return'<div class="s" style="margin-top:6px">'+T("No building within 150 m rises above 25°.","Ingen bygning inden for 150 m rager over 25°.")+'</div>';
+ return'<table style="margin-top:8px"><tr><th>'+T("Building","Bygning")+'</th><th>'+T("Direction","Retning")+'</th><th>'+T("Distance","Afstand")+'</th><th>'+T("Height","Højde")+'</th><th>'+T("Angle up","Vinkel op")+'</th><th>'+T("In dish view?","I skålens udsyn?")+'</th></tr>'+L.map((x,i)=>'<tr><td>'+(i+1)+'</td><td>'+Math.round(x.az)+'°</td><td>'+Math.round(x.near)+' m</td><td>≈'+Math.round(x.b.h)+' m'+(x.b.known?'':' <span class="y">('+T("uncertain","usikker")+')</span>')+'</td><td>'+x.el.toFixed(0)+'°</td><td>'+(x.blocks?'<b class="r">'+T("Yes","Ja")+'</b>':'<span class="g">'+T("No","Nej")+'</span>')+'</td></tr>').join('')+'</table>';
+}
+
+function update(){
+ if(!here){return}
+ if(BL===null){return}
+ const A=analyze(),nb=A.list.filter(x=>x.blocks).length;
+ const cls=A.pct<=5?"g":A.pct<=15?"y":"r",vd=A.pct<=5?T("Clear view","Frit udsyn"):A.pct<=15?T("Some obstruction","Lidt blokering"):T("Heavily obstructed","Meget blokeret");
+ $("res").innerHTML='<div class="row"><div class="box"><div class="big '+cls+'">'+vd+' – '+A.pct+'% '+T("of view blocked (approx.)","af udsyn blokeret (ca.)")+'</div><div class="s">'+nb+' '+T("building(s) block the dish view","bygning(er) blokerer skålens udsyn")+' · '+A.list.length+' '+T("buildings within 150 m","bygninger inden for 150 m")+(TER?' · '+T("terrain included","terræn med"):'')+(inDK(here.lat,here.lon)&&!TER?' · '+T("terrain not loaded","terræn ikke hentet"):'')+'</div>'+table(A)+'</div><div class="box"><b>'+T("Sky from the dish","Himlen set fra skålen")+'</b><div class="s">'+T("Centre = straight up, edge = horizon. Red = blocked, dashed ring = 25°, blue area = dish view, green dot = where the dish points.","Midte = lige op, kant = horisont. Rød = blokeret, stiplet ring = 25°, blåt felt = skålens udsyn, grøn prik = hvor skålen peger.")+'</div>'+polar(A)+'</div></div>';
+ draw3(A);
+}
+
+async function terrain(my){
+ TER=null;if(!inDK(here.lat,here.lon))return;
+ const kx=kxOf(here.lat),pts=[[here.lat,here.lon]];
+ for(let i=0;i<8;i++){const a=i*45*RAD;pts.push([here.lat+Math.cos(a)*120/ky,here.lon+Math.sin(a)*120/kx])}
+ try{
+  const z=await Promise.all(pts.map(async p=>{const r=await fetch("https://dhm.late-rice-8952.workers.dev/?lat="+p[0].toFixed(5)+"&lon="+p[1].toFixed(5));if(!r.ok)throw new Error("HTTP "+r.status);const j=await r.json();if(typeof j.h!=="number")throw new Error("?");return j.h}));
+  if(my!==tok)return;
+  const ter=new Array(72).fill(0);
+  for(let i=0;i<72;i++){const az=i*5+2.5;let best=0;for(let k=0;k<8;k++){const d=Math.abs(((az-k*45+540)%360)-180);if(d<=30){const e=Math.atan2(z[k+1]-z[0]-(+$("h").value||2),120)*DEG;if(e>best)best=e}}ter[i]=best}
+  TER=ter;
+ }catch(e){msg(T("Terrain height could not be fetched (","Terrænhøjde kunne ikke hentes (")+e.message+T("). Buildings only.","). Kun bygninger."))}
+}
+
+function setHere(lat,lon,gps){
+ const my=++tok;here={lat,lon};BL=null;own=null;TER=null;
+ $("res").innerHTML="";msg(T("Loading buildings…","Henter bygninger…"));
+ if(!m)return;
+ if(mk)mk.remove();const el=document.createElement("div");el.style.cssText="width:18px;height:18px;border-radius:50%;background:#4ade80;border:3px solid #fff";
+ mk=new maplibregl.Marker({element:el}).setLngLat([lon,lat]).addTo(m);
+ m.easeTo({center:[lon,lat],zoom:17,pitch:55,duration:0});
+ let tries=0;
+ const poll=async()=>{if(my!==tok)return;tries++;
+  if((m.isMoving()||!m.areTilesLoaded())&&tries<25){setTimeout(poll,500);return}
+  const b=loadB();
+  if(!b.length&&tries<25){setTimeout(poll,600);return}
+  BL=b;
+  const I0=geo();
+  own=BL.find(x=>inPoly(lon,lat,x.ring))||null;
+  $("roofw").style.display=own?"":"none";
+  if(own)$("roof").value="1";
+  if(!b.length)msg(T("No building data here (or not loaded yet). Zoom or tap again.","Ingen bygningsdata her (eller ikke hentet endnu). Zoom eller tryk igen."));
+  else msg(T("Buildings loaded: ","Bygninger hentet: ")+b.length+(own?T(" · you are inside a building (≈"+Math.round(own.h)+" m)"," · du er inde i en bygning (≈"+Math.round(own.h)+" m)"):""));
+  update();
+  if(inDK(lat,lon)){await terrain(my);if(my===tok)update()}
+ };
+ setTimeout(poll,900);
+}
+
+function initMap(){
+ if(!window.maplibregl){$("vm").innerHTML='<div class="s" style="padding:20px">'+T("The map could not be loaded.","Kortet kunne ikke indlæses.")+'</div>';return}
+ const la=num("lat",null),lo=num("lon",null);
+ m=new maplibregl.Map({container:"vm",style:"https://tiles.openfreemap.org/styles/liberty",center:[lo!=null?lo:10.6,la!=null?la:50],zoom:la!=null?17:3,pitch:la!=null?55:0,maxPitch:85,attributionControl:{compact:true}});
+ m.addControl(new maplibregl.NavigationControl({visualizePitch:true}),"top-right");
+ const gc=new maplibregl.GeolocateControl({positionOptions:{enableHighAccuracy:true},trackUserLocation:false,showUserLocation:false});
+ m.addControl(gc,"top-right");
+ gc.on("geolocate",p=>setHere(p.coords.latitude,p.coords.longitude,true));
+ m.on("click",e=>setHere(e.lngLat.lat,e.lngLat.lng));
+ m.on("load",()=>{if(la!=null&&lo!=null)setHere(la,lo)});
+ msg(T("Tap the map where the dish will be (zoom in on your house first).","Tryk på kortet, hvor skålen skal sidde (zoom først ind på dit hus)."));
+}
+$("gps").onclick=()=>{if(!navigator.geolocation){msg(T("Location is not supported.","Placering understøttes ikke."));return}msg(T("Getting location…","Henter placering…"));
+ navigator.geolocation.getCurrentPosition(p=>setHere(p.coords.latitude,p.coords.longitude,true),e=>msg(T("Could not find your location (","Kunne ikke finde din placering (")+e.message+T("). Tap the map instead.","). Tryk på kortet i stedet.")),{enableHighAccuracy:true,timeout:15000})};
+["az","ang","fov","h","roof"].forEach(id=>$(id).addEventListener("change",()=>{if(id==="h"&&inDK(here?here.lat:0,here?here.lon:0))TER=TER;update()}));
+init3();
+initMap();
+window.__p3={update,setHere};
+})();
+</script></body></html>
