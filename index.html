@@ -42,6 +42,7 @@ footer{padding:6px 14px;border-top:1px solid var(--line);color:var(--mut);font-s
 .me{width:20px;height:20px;border-radius:50%;background:#fff;border:5px solid #ef4444;box-shadow:0 0 0 6px #ef444455}
 @media(max-width:820px){#app{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) minmax(0,52%)}#map{order:1}#side{order:2;border-right:0;border-top:2px solid var(--acc);border-radius:16px 16px 0 0}.sub{display:none}}
 </style>
+<link rel="stylesheet" href="ui.css">
 </head>
 <body>
 <div id="app">
@@ -344,6 +345,35 @@ fetch("starlink.tle?x="+Date.now()).then(r=>{if(!r.ok)throw 0;return r.text()}).
   document.getElementById("foot").innerHTML=`${sats.length} satellitter · banedata fra ca. ${med.toLocaleString(LOC)} (${age.toFixed(0)} t gammel)`+(age>72?' <span class="warn">– forældet, positionerne kan være upræcise</span>':"");
   if(obs){render();startCalc()}setInterval(()=>{if(obs)render()},3000);
 }).catch(()=>{document.getElementById("foot").textContent="Banedata kunne ikke hentes.";document.getElementById("live").innerHTML='<div class="box warn">Banedata er ikke tilgængelige lige nu.</div>'});
+if(window.NT){
+ const T=NT,$$=id=>document.getElementById(id);
+ $$("go").innerHTML=ic("search");$$("go").className="p ib";$$("go").setAttribute("aria-label",T("Search","Søg"));
+ $$("loc").innerHTML=ic("locate");$$("loc").className="ib";$$("loc").setAttribute("aria-label",T("My location","Min position"));
+ $$("sp").innerHTML=ic("left");$$("sn").innerHTML=ic("right")+"";$$("sp").setAttribute("aria-label",T("Back","Tilbage"));$$("sn").setAttribute("aria-label",T("Next","Næste"));
+ $$("q").placeholder=T("Address or place","Adresse eller sted");
+ const GD=guide($$("side"),[T("Pick a spot","Vælg sted"),T("Set up","Opsætning"),T("Satellites","Satellitter")]);
+ $$("side").insertBefore(GD.el,document.querySelector("#side>.tabs"));
+ const hh=()=>{const h=document.querySelector("#side>header");document.documentElement.style.setProperty("--hh",h?h.offsetHeight+"px":"60px")};
+ function upd(){
+  if(!obs)return GD.set(0,T("Tap the map, search an address or use your location.","Tryk på kortet, søg en adresse eller brug din position."));
+  if(CURT===1)return GD.set(1,T("Choose your Starlink model and what blocks the view, then tap the arrow.","Vælg din Starlink-model og hvad der blokerer udsynet, og tryk på pilen."));
+  if(CURT===3)return GD.set(1,T("Tilt and turn the dish as shown. Then tap the arrow.","Hæld og drej skålen som vist. Tryk derefter på pilen."));
+  GD.set(2,T("Green dots are satellites your dish can use right now.","Grønne prikker er satellitter, din skål kan bruge lige nu."));
+ }
+ const _tab=window.tab,_pick=window.pick;
+ window.tab=function(k){_tab(k);upd()};
+ window.pick=function(a,b,c){_pick(a,b,c);upd()};
+ upd();hh();
+ {const o=$$("out"),f=$$("foot"),c=f.nextElementSibling;o.appendChild(f);if(c)o.appendChild(c)}
+ welcome({brand:"Starlink",brandIcon:"dish",
+  title:T("Point your Starlink dish the right way","Peg din Starlink-skål rigtigt"),
+  lead:T("See where the satellites are and which way to aim. Free, no sign-up.","Se hvor satellitterne er, og hvilken vej skålen skal pege. Gratis, uden login."),
+  cta:T("Start","Start"),
+  steps:[["pin",T("Pick your spot","Vælg dit sted"),T("Map, address or GPS","Kort, adresse eller GPS")],["sliders",T("Set up your dish","Opsæt din skål"),T("Model and what blocks the view","Model og hvad der blokerer udsynet")],["sat",T("See the satellites","Se satellitterne"),T("Direction and angle to aim","Retning og vinkel at pege på")]],
+  more:[["place3d.html","cube",T("3D view","3D-visning")],["sweep.html","sweep",T("Sky sweep","Himmel-sweep")]],
+  fine:T("© 2026 MiraiTech Denmark. Free, non-commercial tool. Satellite positions are calculated from public orbit data and show where satellites are, not whether your view is clear.","© 2026 MiraiTech Denmark. Gratis, ikke-kommercielt værktøj. Satellitpositioner beregnes ud fra offentlige banedata og viser, hvor satellitterne er, ikke om udsynet er frit."),
+  start:()=>{$$("q").focus()}});
+}
 </script>
 </body>
 </html>
