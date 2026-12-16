@@ -17,27 +17,31 @@ button.s{background:#22304a;color:#e6edf7}
 .mut{color:var(--mut);font-size:12.5px}
 table{border-collapse:collapse;width:100%}td,th{padding:2px 6px;text-align:left;font-size:13px}
 .sim input{width:100%}
-</style></head><body><div class="w">
-<h3 style="margin:6px 0">Sky sweep – test page</h3>
-<div class="mut">Test of the camera sweep idea. Nothing leaves your phone: the camera image and the angles stay in this page.</div>
-<div class="box" id="start"><button id="go">Start camera and sensors</button>
+</style></head><body><script src="lib/nav.js"></script><div class="w">
+<h3 style="margin:6px 0" data-da="Himmel-sweep – testside">Sky sweep – test page</h3>
+<div class="mut" data-da="Test af kamera-sweep-idéen. Intet forlader din telefon: kamerabilledet og vinklerne bliver på siden.">Test of the camera sweep idea. Nothing leaves your phone: the camera image and the angles stay in this page.</div>
+<div class="box" id="start"><button id="go" data-da="Start kamera og sensorer">Start camera and sensors</button>
 <div id="msg" class="mut" style="margin-top:6px"></div></div>
 <div id="app" style="display:none">
 <div id="cam"><video id="v" playsinline muted autoplay></video><div id="cross"></div><div id="hud">–</div></div>
 <div class="box">
-<b>How to use</b>
-<div class="mut">Stand where the dish will be. Hold the phone upright. Put the yellow circle on the <b>top edge of the highest obstacle</b> (tree, roof, wall) in each direction and press <b>Mark</b>. If the sky is open, aim at the horizon and press <b>Mark</b>. Or press <b>Trace</b> and slowly turn round keeping the circle on the skyline.</div>
-<div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap"><button id="mark">Mark</button><button id="trace" class="s">Trace: off</button><button id="reset" class="s">Reset</button></div></div>
+<b data-da="Sådan gør du">How to use</b>
+<div class="mut" data-da="Stå, hvor skålen skal sidde. Hold telefonen lodret. Læg den gule cirkel på <b>overkanten af den højeste forhindring</b> (træ, tag, mur) i hver retning, og tryk <b>Markér</b>. Er himlen åben, sigt mod horisonten og tryk <b>Markér</b>. Eller tryk <b>Følg</b> og drej langsomt rundt, mens cirklen følger horisontlinjen.">Stand where the dish will be. Hold the phone upright. Put the yellow circle on the <b>top edge of the highest obstacle</b> (tree, roof, wall) in each direction and press <b>Mark</b>. If the sky is open, aim at the horizon and press <b>Mark</b>. Or press <b>Trace</b> and slowly turn round keeping the circle on the skyline.</div>
+<div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap"><button id="mark" data-da="Markér">Mark</button><button id="trace" class="s">Trace: off</button><button id="reset" class="s" data-da="Nulstil">Reset</button></div></div>
 <div class="box"><svg id="plot" viewBox="0 0 260 260" width="100%" style="max-width:300px;display:block;margin:auto"></svg>
 <table id="tab"></table>
-<div class="mut" style="margin-top:6px">Angles are heights above the horizon in degrees. Directions are magnetic north (not corrected yet). Sensor error is probably several degrees – not verified.</div></div>
+<div class="mut" style="margin-top:6px" data-da="Vinkler er højde over horisonten i grader. Retninger er magnetisk nord (endnu ikke korrigeret). Sensorfejlen er sandsynligvis flere grader – ikke verificeret.">Angles are heights above the horizon in degrees. Directions are magnetic north (not corrected yet). Sensor error is probably several degrees – not verified.</div></div>
 </div>
-<div class="box sim" id="sim" style="display:none"><b>Simulation (no sensors)</b>
-<div class="mut">Azimuth <span id="saz">0</span>°</div><input id="az" type="range" min="0" max="359" value="0">
-<div class="mut">Elevation <span id="sel">0</span>°</div><input id="el" type="range" min="-10" max="90" value="0"></div>
+<div class="box sim" id="sim" style="display:none"><b data-da="Simulering (ingen sensorer)">Simulation (no sensors)</b>
+<div class="mut"><span data-da="Azimut">Azimuth</span> <span id="saz">0</span>°</div><input id="az" type="range" min="0" max="359" value="0">
+<div class="mut"><span data-da="Højde">Elevation</span> <span id="sel">0</span>°</div><input id="el" type="range" min="-10" max="90" value="0"></div>
+<div class="mut" style="margin-top:10px;opacity:.7">© 2026 MiraiTech Denmark. All rights reserved.</div>
 </div>
 <script>
-const N=16,SEC=22.5,NAMES=["N","NNE","NE","ENE","E","ESE","SE","SSE","S","SSW","SW","WSW","W","WNW","NW","NNW"];
+const DA=window.NAVLANG==="da",T=(e,d)=>DA?d:e;
+if(DA){document.documentElement.lang="da";document.title="Himmel-sweep – test";document.querySelectorAll("[data-da]").forEach(e=>e.innerHTML=e.getAttribute("data-da"))}
+const N=16,SEC=22.5,NAMES=DA?["N","NNØ","NØ","ØNØ","Ø","ØSØ","SØ","SSØ","S","SSV","SV","VSV","V","VNV","NV","NNV"]:["N","NNE","NE","ENE","E","ESE","SE","SSE","S","SSW","SW","WSW","W","WNW","NW","NNW"];
+if(DA)document.getElementById("trace").textContent="Følg: fra";
 const val=new Array(N).fill(null);let az=0,el=0,tracing=false,iosOff=null,haveSensor=false;
 const $=id=>document.getElementById(id),RAD=Math.PI/180,DEG=180/Math.PI;
 const sim=/[?&]sim=1/.test(location.search);
@@ -61,7 +65,7 @@ function onOri(e){
   az=(a+360)%360;el=r.el;upd();
 }
 function upd(){
-  $("hud").textContent=`${NAMES[sec(az)]}  az ${az.toFixed(0)}°  up ${el.toFixed(0)}°`;
+  $("hud").textContent=`${NAMES[sec(az)]}  ${T("az","azimut")} ${az.toFixed(0)}°  ${T("up","op")} ${el.toFixed(0)}°`;
   if(tracing)put(Math.max(0,el));
 }
 function put(e){val[sec(az)]=Math.round(e);draw()}
@@ -80,17 +84,17 @@ function draw(){
   $("tab").innerHTML="<tr>"+NAMES.map((n,i)=>`<td>${n}: ${val[i]===null?"–":val[i]+"°"}</td>`).map((t,i)=>(i%4===3?t+"</tr><tr>":t)).join("")+"</tr>";
 }
 $("mark").onclick=()=>put(Math.max(0,el));
-$("trace").onclick=()=>{tracing=!tracing;$("trace").textContent="Trace: "+(tracing?"ON":"off")};
+$("trace").onclick=()=>{tracing=!tracing;$("trace").textContent=T("Trace: ","Følg: ")+(tracing?T("ON","til"):T("off","fra"))};
 $("reset").onclick=()=>{val.fill(null);draw()};
 $("go").onclick=async()=>{
   const m=$("msg");m.textContent="";
   try{
     if(typeof DeviceOrientationEvent!=="undefined"&&typeof DeviceOrientationEvent.requestPermission==="function"){
-      const r=await DeviceOrientationEvent.requestPermission();if(r!=="granted"){m.textContent="Motion sensor access was refused.";return}
+      const r=await DeviceOrientationEvent.requestPermission();if(r!=="granted"){m.textContent=T("Motion sensor access was refused.","Adgang til bevægelsessensor blev afvist.");return}
     }
     const st=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"}},audio:false});
     $("v").srcObject=st;
-  }catch(err){m.textContent="Could not start: "+err.message+" (camera needs https and your permission)."}
+  }catch(err){m.textContent=T("Could not start: ","Kunne ikke starte: ")+err.message+T(" (camera needs https and your permission)."," (kameraet kræver https og din tilladelse).")}
   const ev="ondeviceorientationabsolute" in window?"deviceorientationabsolute":"deviceorientation";
   addEventListener(ev,onOri,true);
   $("start").style.display="none";$("app").style.display="";draw();

@@ -47,7 +47,7 @@ footer{padding:6px 14px;border-top:1px solid var(--line);color:var(--mut);font-s
 <div id="app">
 <aside id="side">
 <header>
-<h1>Starlink <span>skålretning</span> <button id="langb" style="float:right;min-height:30px;padding:3px 10px;font-size:12px" onclick="setLang(LANG==='da'?'en':'da')"></button></h1>
+<h1>Starlink <span>skålretning</span> <button id="langb" hidden style="float:right;min-height:30px;padding:3px 10px;font-size:12px" onclick="setLang(LANG==='da'?'en':'da')"></button></h1>
 <div class="sub">Klik på kortet, eller søg en adresse, for at se hvilken vej og i hvilken vinkel satellitterne står.</div>
 <div class="search"><input id="q" placeholder="Adresse eller koordinat" autocomplete="off"><button class="p" id="go">Find</button><button id="loc" title="Min position">⌖</button></div>
 </header>
@@ -63,6 +63,7 @@ footer{padding:6px 14px;border-top:1px solid var(--line);color:var(--mut);font-s
 <script src="adr.js"></script>
 <script src="lib/satellite.min.js"></script>
 <script src="lib/i18n.js"></script>
+<script src="lib/nav.js"></script>
 <script src="lib/geomagnetism.js"></script>
 <script>
 document.title=LANG==="da"?"Starlink skålretning – retning og vinkel":"Starlink dish aim – direction and angle";document.getElementById("langb").textContent=LANG==="da"?"English":"Dansk";
@@ -316,7 +317,7 @@ addEventListener("keydown",e=>{if(/INPUT|SELECT|TEXTAREA/.test((e.target.tagName
 document.getElementById("tb1").onclick=()=>tab(1);setProd();document.getElementById("tb3").onclick=()=>tab(3);document.getElementById("tb2").onclick=()=>tab(2);stepUI();
 let dishM=null;
 
-function pick(lat,lon,label){ck.sky=false;ck.ang=false;autoApply=true;obs={lat,lon,label:label||""};meM.setLatLng([lat,lon]);if(!map.hasLayer(meM))meM.addTo(map);document.getElementById("nopick").style.display="none";if(dishM){map.removeLayer(dishM);dishM=null}if(sats.length){render();startCalc()}}
+function pick(lat,lon,label){ck.sky=false;ck.ang=false;autoApply=true;if(obs){document.querySelectorAll(".cut").forEach(x=>x.value="");document.getElementById("flr").value="0"}obs={lat,lon,label:label||""};meM.setLatLng([lat,lon]);if(!map.hasLayer(meM))meM.addTo(map);document.getElementById("nopick").style.display="none";if(dishM){map.removeLayer(dishM);dishM=null}if(sats.length){render();startCalc()}}
 map.on("click",e=>pick(e.latlng.lat,e.latlng.lng,""));
 async function find(){
   const v=document.getElementById("q").value.trim();if(!v)return;
